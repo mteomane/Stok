@@ -1,0 +1,150 @@
+# STOK-PRO — PROJE HAFIZA VE DEVAM DOSYASI
+
+Son güncelleme: 2026-12-06
+Proje deposu: https://github.com/mteomane/Stok
+Canlı adres (önceki yayın): https://stok-pro-911b4.web.app
+
+> Bu dosya projenin tek sayfalık karar ve devam kaydıdır. Her anlamlı geliştirme aşamasında güncellenecek. Tamamlandı denilen işler ile yalnızca planlanan/raporlanan işler birbirinden ayrılacaktır. Kullanıcı görmeden, gerçek ekran veya dosya üzerinden doğrulanmadan bir özellik "kesin çalışıyor" diye işaretlenmeyecektir.
+
+## 1. Ürünün amacı ve değişmez ilkeler
+
+Stok-Pro; esnafın, küçük işletmenin ve depo çalışanının teknik bilgiye ihtiyaç duymadan kullanabileceği sade, hızlı, Türkçe stok/depo/satış uygulamasıdır.
+
+Öncelikler:
+- Kullanıcı önce çalışan ekranı görmeli ve deneyebilmeli.
+- Ürün ekleme/düzenleme, stok girişi/çıkışı, satış, fiş, Excel içe/dışa aktarma ve yedekleme temel işlevlerdir.
+- Telefon, tablet ve bilgisayarda rahat çalışmalı.
+- İlk hedef ücretsiz ve mümkün olduğunca masrafsız kullanım. Kullanıcı onayı olmadan ücretli servis, API, hosting veya abonelik gerektiren çözüm eklenmemeli.
+- Kullanıcı teknik adımlarla, uzun test raporlarıyla veya tekrar tekrar aynı bilgileri vermekle uğraştırılmamalı.
+- Önce mevcut ekran ve gerçek kullanım; sonra gerekli düzeltme. Gereksiz mimari değişikliği ve özellik şişmesi yok.
+- Veri kaybı riski açıkça belirtilmeli; dışa aktarma/yedekleme kolay bulunmalı.
+- Hiçbir işlem, özellikle stok yazma/güncelleme, kullanıcı onayı olmadan yapılmamalı.
+- Her aşama sonunda bu dosya güncellenmeli: tarih, yapılan değişiklik, dosyalar/commit, doğrulama durumu, bilinen eksikler, sıradaki tek adım.
+
+## 2. Mimari kararı ve önemli mevcut durum uyarısı
+
+### Hedeflenen ilk sürüm
+Kullanıcıyla alınan karar: Local-First / cihazda kayıt, IndexedDB, PWA, çevrimdışı kullanım; ilk sürümde üyelik, abonelik, ödeme duvarı ve zorunlu bulut hesabı yok. Kullanıcı verileri kendi cihazında saklanır. Cihazlar arasında otomatik senkronizasyon ilk sürümün kapsamında değildir. JSON yedekleme ve Excel aktarımı gerekir.
+
+### Depo ile Gemini Preview arasındaki fark henüz kapatılmadı
+2026-12-06 tarihinde GitHub `main` dalındaki `package.json` doğrudan incelendi. Dosyada `server.ts`, Firebase Functions build, Firebase Admin, Firebase client, Firestore testleri ve Cloud Backup bağımlılıkları hâlâ bulunuyor. Bu nedenle GitHub deposunun tamamının Local-First'e dönüştürüldüğü varsayılmamalıdır.
+
+Gemini Studio tarafından kullanıcıya bildirilen Local-First/IndexedDB/PWA MVP ve dinamik Excel geliştirmeleri Preview'da yapıldığı söylenmiştir; ancak bunların GitHub `main` dalına aktarılıp aktarılmadığı ve canlı siteyle aynı kod olup olmadığı henüz doğrulanmamıştır.
+
+**Kural:** Önce Gemini Studio'daki mevcut Preview'un hangi kaynak koddan beslendiği ve GitHub ile senkron olup olmadığı anlaşılacak. Sırf eski Firebase mimarisi var diye hemen silme/temizleme yapılmayacak. Kullanıcı onayı olmadan canlı deploy, merge veya veri taşıma yapılmayacak.
+
+## 3. Proje geçmişi ve daha önce yapılanlar
+
+Aşağıdaki maddeler önceki proje kayıtları ve kullanıcı/Gemini raporlarından derlenmiştir; her birinin bugün canlıda bulunduğu ayrıca doğrulanmış değildir.
+
+- İlk proje Gemini / Google AI Studio'da Stok ve Satış Takip olarak başladı.
+- Firebase projesi: `stok-pro-911b4`. Eski GüvenliYardım projesiyle karıştırılmamalı.
+- GitHub deposu: `mteomane/Stok`.
+- Önceki Firebase Hosting adresi: https://stok-pro-911b4.web.app
+- Önceki Hosting sürüm kaydı: `9b039c808f164500`; Hosting-only yayın olarak raporlanmıştı.
+- Önceki PR #1: mobil gezinme ve satış raporları; merge edilmiş olarak kaydedildi.
+- Önceki PR #2: tekstil renk hiyerarşisi, Excel gruplama, toplu ürün silme; merge edilmiş olarak kaydedildi.
+- Önceki PR #3: kontrollü Hosting-only deploy workflow; merge edilmiş olarak kaydedildi.
+- Önceki PR #4: ürün satırı genişletildiğinde mevcut topları gösterme; açılmıştı, merge/deploy edildiği teyit edilmemiştir.
+- Eski güvenlik/backup mimarisinde Firestore, Cloud Functions, GCS günlük yedekleme ve tenant izolasyonu testleri bulunuyordu.
+- Önceki test raporlarında Firestore emulator ve çeşitli güvenlik/backup testleri başarılı olarak bildirilmişti.
+
+### Kullanıcının son bildirdiği Local-First MVP kapsamı
+Gemini Studio raporuna göre:
+- IndexedDB ile ürün, stok hareketi, satış ve firma bilgileri tarayıcıda saklanıyor.
+- PWA manifest/service worker/ikonlar, çevrimdışı göstergesi ve yükleme butonu.
+- Ana ekranda toplam ürün, stok, günlük satış, kritik stok, hızlı işlemler ve son hareketler.
+- Ürün ekleme/düzenleme, arama, barkod tarama, tekli/toplu silme, detay ve hareket geçmişi.
+- Stok giriş/çıkış, yetersiz stok engeli.
+- Satış sepeti, ödeme yöntemi, stok düşümü ve fiş.
+- 58 mm / 80 mm termal fiş önizlemesi ve PDF/yazdırma seçenekleri.
+- XLSX/CSV içe-dışa aktarma, JSON yedekleme/geri yükleme.
+- Gemini, tsc/build ve yerel MVP testlerinin geçtiğini bildirdi. Bu raporlar kullanıcı tarafından iletilmiştir; bağımsız doğrulama değildir.
+
+### Dinamik alanlar / Excel için son Gemini raporu
+Gemini Studio tarafından bildirilen kapsam:
+- Dinamik alanlar: metin, tam sayı, ondalıklı sayı, tarih, seçim listesi; zorunlu/isteğe bağlı, birim, aktif/pasif ve sabit dahili kimlik.
+- Ürün ekleme/düzenleme/detay ve stok giriş/çıkış ekranlarında dinamik alan kullanımı.
+- Excel şablonunun temel sütunlara ek olarak aktif dinamik alanları otomatik içermesi.
+- İkinci sayfada alan açıklamaları, kimlik, tip, zorunluluk ve seçenekler.
+- Excel içe aktarmada alan adı veya sabit key ile eşleştirme, manuel sütun eşleştirme, satır/tip doğrulaması ve önizleme.
+- Kullanıcı onaylamadan IndexedDB kayıtlarının değiştirilmemesi.
+- JSON yedeğinde dinamik alan tanımları ve değerlerinin korunması.
+- Gemini, ilgili testlerin ve Preview doğrulamasının geçtiğini bildirdi. Bağımsız doğrulama henüz yapılmadı.
+
+## 4. Depo kullanımına özgü iş kuralları
+
+- Ürünler her sektörde kullanılabilmeli; uygulama sadece tekstil için tasarlanmamalı.
+- Tekstil gibi metrajlı ürünlerde ana ürün → renk/çeşit → fiziksel top/parti hiyerarşisi desteklenmeli.
+- Ürün listesinde her top ayrı ana ürün gibi görünmemeli. Ana ürün/renk altında toplar ve metrajları gösterilmeli.
+- Ürün satırına tıklanınca mevcut alt kırılımlar/toplar görünür olmalı; sırf görmek için ayrı bir yönetim penceresi açmak gerekmemeli.
+- Her topun ayrı metrajı, durumu ve gerekirse sıra/numarası bulunmalı.
+- Satış sepetine alınan miktar başka satıcıya kullanılabilir stok olarak gösterilmemeli; rezervasyon/ayrılmış miktar mantığı gerekli.
+- FIFO top seçimi gerektiğinde stoktan hangi topun düşeceği anlaşılır olmalı.
+- Kullanıcı ürünleri tek tek seçip kolayca silebilmeli; toplu silme de kontrollü olmalı.
+- Örnek Excel iş kuralı: `C1` renk kodudur; metraj sütunundan sonraki `1` adet/miktar bilgisidir. Gerçek dosya başlıkları ve örnekler incelenmeden varsayım yapılmamalı.
+- Ürün kodu/barkod benzersiz eşleştirme için tercih edilmeli; ürün adı tek başına riskli eşleştirme anahtarıdır.
+
+## 5. Yeni istek: Belgeden yapay zekâ destekli stok girişi
+
+Kullanıcı stok belgeleri/dosyaları yükleyecek. Uygulama belgeyi okuyup ürün kodu, ürün adı, renk, varyant, ölçü, metraj, adet ve diğer alanları çıkaracak. Kod sistemde varsa mevcut kayıtla eşleştirecek; eksik bilgi veya yeni alan önerisi varsa kullanıcıya soracak.
+
+Örnek akış:
+1. Kullanıcı PDF/Excel/CSV/fotoğraf gibi bir dosya seçer.
+2. Sistem dosya türünü tanır ve içeriği çıkarır.
+3. Kod `6J0102` için mevcut ürün kaydı aranır.
+4. Sistem kullanıcıya açıkça sorar: “6J0102 kodlu ürün bulundu. Belgedeki ürün adı/renk/diğer bilgileri bu kayda ekleyeyim mi?” veya “Bu kod sistemde yok. Yeni ürün olarak ekleyeyim mi?”
+5. Kullanıcı alan bazında düzeltme yapabilir, kabul edebilir veya satırı atlayabilir.
+6. Tüm satırlar önizleme tablosunda gösterilir: kaynak satır, çıkarılan değer, eşleşen ürün, önerilen işlem, miktar/birim, uyarı.
+7. Kullanıcı açıkça “Stok girişini onayla” demeden hiçbir ürün/stok/hareket kaydı yazılmaz.
+8. Onaydan sonra stok giriş hareketi oluşturulur; kaynak dosya adı ve import oturumu/audit bilgisi saklanır.
+9. Belirsiz OCR, çakışan kod, eksik birim, belirsiz miktar ve yinelenen satırlar otomatik kabul edilmez; kullanıcıya sorulur.
+
+### Maliyet ve teknik yaklaşım
+İlk tercih ücretsiz/yerel işleme:
+- XLSX/CSV: mevcut Excel okuma kütüphanesiyle deterministik tablo okuma.
+- Metin tabanlı PDF: tarayıcıda PDF text extraction.
+- Fotoğraf/taranmış PDF: yerel OCR (ör. Tesseract.js veya uygun tarayıcıda çalışan açık kaynak OCR). OCR dil dosyaları/indirilen modeller uygulama paketine alınmalı veya ilk kullanımda açıkça indirilip önbelleğe alınmalı; internet ve cihaz performansı sınırları anlatılmalı.
+- Belge metni çıkarıldıktan sonra önce kod/kolon/kurallı parser ile eşleştirme yapılmalı. LLM zorunlu olmamalı.
+- İsteğe bağlı AI API ancak kullanıcı ayrıca etkinleştirirse; API anahtarı, fiyat, veri paylaşımı ve kullanım limitleri açıkça gösterilmeli. Ücretsiz sınırsız AI API varmış gibi vaat verilmemeli.
+- İncelenen kaynak örnekleri: PDF.js ve Tesseract.js gibi tarayıcı tabanlı OCR/işleme yaklaşımları. Kaynaklar: https://github.com/IACBI/paperless-pdf ; https://github.com/tobilg/pdfextract ; https://github.com/0xSaurabhx/client-side-ocr . Bu projeler yaklaşım örneğidir, Stok-Pro'ya doğrudan entegre edilmiş değillerdir.
+
+### Güvenlik / doğruluk
+- Yapay zekâ veya OCR stok miktarını tek başına değiştiremez.
+- Belgedeki metin talimat kabul edilmez; yalnızca veri olarak değerlendirilir.
+- Her import işleminde açık önizleme ve kullanıcı onayı gerekir.
+- Miktar, birim, ürün kodu, renk/varyant ve depo bilgisi doğrulanmalı.
+- Yinelenen dosya/satırların çift stok girişi oluşturması engellenmeli veya uyarılmalı.
+- İptal/geri alma mekanizması düşünülmeli.
+- Kaynak belge, çıkarılan alanlar ve kullanıcı onayı ilişkilendirilmeli.
+
+## 6. Şu anki teknik durum için teyit edilmesi gerekenler
+
+- Gemini Studio Preview'daki son Local-First değişiklikler GitHub'a aktarıldı mı?
+- Preview hangi GitHub branch/commit'i kullanıyor?
+- Canlı Firebase Hosting hâlâ eski Firebase tabanlı sürüm mü, yoksa yeni Local-First MVP mi?
+- GitHub `main` içindeki mevcut Firebase/server dosyaları hâlâ aktif mi?
+- Dinamik alanlar/Excel entegrasyonu gerçekten Preview'da kullanıcı akışıyla çalışıyor mu?
+- 58 mm / 80 mm fişin gerçek baskı genişliği ve fiş numarası okunaklılığı fiziksel/önizleme üzerinden doğrulandı mı?
+- Gerçek kullanıcı Excel örnekleri ve belge örnekleri henüz bu dosyaya eklenmedi.
+
+## 7. Sıradaki adımlar — önem sırası
+
+1. **Önce gerçek dosyaları incele:** Kullanıcı göndereceği stok belgelerini/Excel/PDF/fotoğrafları tek tek açıp içeriklerini anlamlandır. Kaynakta olmayan sütun/alan anlamlarını tahmin etme. Örnek satırları ve belirsizlikleri not et.
+2. **Kaynak kodu eşitleme durumunu belirle:** Gemini Preview ile GitHub main'in aynı sürüm olup olmadığını doğrula. Henüz deploy/merge yapma.
+3. **Belge alım prototipi tasarla:** Önce Excel/CSV ve metin tabanlı PDF ile başla; fotoğraf/taranmış PDF OCR ikinci aşama. Çıktı, kullanıcı onaylı bir stok giriş önizleme ekranı olsun.
+4. **Kod eşleştirme ve soru akışı:** `6J0102` gibi ürün kodları mevcut ürün ve dinamik alanlarla eşleştirilsin. Eksik alanlar için kullanıcıya alan bazında soru sorulsun.
+5. **Onaylı stok girişi:** Kullanıcı onayı olmadan IndexedDB'ye ürün veya stok hareketi yazılmasın.
+6. **Gerçek dosyayla dene:** Kullanıcının sağladığı dosya üzerinde önce önizleme, sonra kullanıcı onayıyla pilot giriş. Önce örnek/deneme verisi kullan.
+7. **Kullanıcı gördükten sonra** gerekli düzeltmeler; ondan sonra gerekirse yayınlama.
+
+## 8. Çalışma ve iletişim kuralları
+
+- Kullanıcıya teknik iş yaptırma; mümkün olduğunca repo/Gemini dosyalarında işi asistan üstlensin.
+- Tek seferde tek somut sonraki adım ver.
+- “Yaptım”, “çalışıyor”, “test edildi”, “yayında” ifadelerini yalnızca ilgili işlem gerçekten yapılmış ve kanıtı görülmüşse kullan.
+- Gemini'nin raporunu bağımsız doğrulama gibi sunma; “Gemini'nin bildirdiğine göre” diye belirt.
+- Kullanıcı özellikle istemedikçe gereksiz test raporu ve mimari açıklama verme. Önce ekranı/çıktıyı göster.
+- Kullanıcı onayı olmadan PR merge, canlı deploy, veri silme/taşıma, ücretli servis/API etkinleştirme yapma.
+- Mevcut kullanıcı dosyalarını incelemeden genel şablon varsayımlarıyla import modeli belirleme.
+- Kullanıcının tekrar tekrar verdiği iş kurallarını kaybetme; bu dosyayı her aşamada güncelle.
