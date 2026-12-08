@@ -203,3 +203,36 @@ Aşağıdaki rakamlar önceki dosya incelemesinde çıkarılmıştır; uygulama 
 12. Gerçek dosyalarla beklenen/çıkan top sayısı, metre/adet, kg ve eşleşme sonuçları test edilsin. Test edilmemiş özellik tamamlandı diye raporlanmasın.
 
 **Durum:** Gereksinim netleştirildi ve Gemini'ye uygulanacak görev tanımlandı. Kod değişikliği, Preview doğrulaması ve canlı yayın henüz yapılmış sayılmaz.
+
+
+## 10. 2026-12-08 — Pasa Gemini Excel hatasının gerçek kök nedeni (yeniden incelenen dosya)
+
+Kullanıcının bu sohbette yüklediği gerçek dosya: `pasa kopya-GEMINI.xls`. Dosya LibreOffice ile XLSX'e dönüştürülerek sayfa ve hücre düzeyinde incelendi.
+
+**Gerçek dosya yapısı:**
+- Sayfalar: `DETAIL PACKING LIST` ve `PACKING LIST`.
+- Detay sayfasında başlıklar 6. satırda: A=`BALE#`, B=`ITEM`, C=`COLOR #`, D:F sütunları `PIECE LENGTH(M)` başlığı altında.
+- 7–312. satırlar arasında 306 adet BALE# satırı bulunuyor.
+- Her BALE# satırında D, E ve bazen F sütunlarında birden fazla ayrı metraj hücresi bulunuyor.
+- Tüm detay satırlarının D:F aralığındaki sayısal hücreleri tek tek sayıldığında **752 ayrı metraj/top değeri** ve **88.295,2 metre** toplamı elde ediliyor.
+- Bu 752 değerin toplamı, dosyanın özet toplamı olan 88.295,2 metreyle birebir eşleşiyor.
+- Örnek: ilk detay satırında BALE#=`1#`, ITEM=`K-25109`, COLOR=`WHITE`; D=145,4m ve E=120,8m. Kullanıcının stok uygulamasında bunlar 145,4m ve 120,8m olan **iki ayrı top** olmalı; 266,2m olan tek top olmamalı.
+- Son detay satırlarında 304#=25m, 305#=24m ve 306#=19m tek hücrelik top örnekleri de mevcut.
+- `PACKING LIST` sayfası özet sayfasıdır; stok girişi için ikinci kez işlenmemeli.
+
+**Önemli düzeltme / önceki promptta çelişen kural:**
+Önceki proje notunda Pasa için “bir bale satırındaki PIECE LENGTH değerlerini toplayıp bir bale kaydı yap” şeklinde bir ifade yer alıyordu. Bu, kullanıcının gerçek stok ihtiyacını karşılamıyor ve Gemini'nin hatalı davranışına yol açmış olabilir. Bu kural artık Pasa dosyası için geçersizdir. Kullanıcının açık talimatı ve yeniden incelenen dosyanın kontrol toplamı esas alınmalıdır: **D, E ve F sütunlarındaki her dolu sayısal hücre ayrı fiziksel top kaydıdır. BALE# yalnızca kaynak ambalaj/satır referansıdır; aynı satırdaki metrajlar toplanıp tek top yapılmayacaktır.**
+
+**Pasa parser kabul kriterleri (bu gerçek dosya için):**
+1. `DETAIL PACKING LIST` sayfasında 7–312 satırlarının D:F hücrelerini tara.
+2. Her dolu sayısal hücre için ayrı FabricRoll/top kaydı üret; aynı satırda iki veya üç dolu hücre varsa iki veya üç ayrı top oluştur.
+3. Her top kaydında ITEM, COLOR #, kaynak BALE#, kaynak satır numarası, metraj, kaynak sütun (D/E/F) ve dosya/sayfa bilgisi korunmalı.
+4. BALE# değeri top kimliği olarak kullanılmamalı; aynı BALE# altında birden fazla top olabilir.
+5. 306 satır/BALE# sayısı ile 752 fiziksel top sayısı birbirine karıştırılmamalı.
+6. Ayrı top metrajlarının toplamı tam olarak 88.295,2m olmalı. Fark varsa içe aktarma engellenmeli veya kullanıcıya açık hata gösterilmeli.
+7. `PACKING LIST` yalnızca kontrol toplamları/uzlaştırma için kullanılmalı, tekrar stok kaydı oluşturmamalı.
+8. İçe aktarma önizlemesinde 752 ayrı top satırı gösterilmeli; aynı ürün ve renk altında gruplanabilir ama fiziksel top satırları ayrı kalmalı.
+9. Kullanıcı onayı olmadan IndexedDB'ye ürün veya top kaydı yazılmamalı.
+10. Bu kabul kriterleri gerçek dosyayla test edilmeden “Pasa Excel import tamamlandı” denmemeli.
+
+**Doğrulama durumu:** Kaynak Excel'in yapısı ve matematiksel kontrol toplamı bu sohbet içinde bağımsız olarak incelendi. Stok-Pro kodu, Gemini Preview ve canlı uygulama henüz bu kriterlere göre test edilmedi.
