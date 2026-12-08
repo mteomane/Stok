@@ -236,3 +236,25 @@ Kullanıcının bu sohbette yüklediği gerçek dosya: `pasa kopya-GEMINI.xls`. 
 10. Bu kabul kriterleri gerçek dosyayla test edilmeden “Pasa Excel import tamamlandı” denmemeli.
 
 **Doğrulama durumu:** Kaynak Excel'in yapısı ve matematiksel kontrol toplamı bu sohbet içinde bağımsız olarak incelendi. Stok-Pro kodu, Gemini Preview ve canlı uygulama henüz bu kriterlere göre test edilmedi.
+
+## 11. 2026-12-08 — Zhenxu dosyasının gerçek analizi (zhenxu yolda kopya-GEMINI.xls)
+
+Kullanıcının bu sohbette yüklediği dosya LibreOffice ile açılıp sayfa/hücre düzeyinde incelendi. Bu yüklemede yalnızca dört sayfa var: `6X0102`, `5X0654`, `5X0607`, `6J0013`. Önceki dosya notlarında geçen `装箱单` bu yüklemede yok. KGS sütunu/değeri de bu dosyada bulunmuyor; kg sonucu çıkarılmamalı.
+
+**Gerçek detay satırı sonuçları:**
+- `6X0102`: 158 ayrı fiziksel bale/top, MTS toplamı 11.535,1m.
+- `5X0654`: 140 ayrı fiziksel bale/top, MTS toplamı 12.211,4m.
+- `5X0607`: 51 ayrı fiziksel koli/bale, PIECE toplamı 2.601 adet.
+- `6J0013`: 6 ayrı fiziksel koli/bale, PIECE toplamı 558 adet.
+- Genel: 355 fiziksel kayıt; 298 metre bazlı kayıt / 23.746,5m ve 57 adet bazlı koli / 3.159 adet. Metre ve adet asla birleştirilmemeli veya birbirine çevrilmemeli.
+- Her detay satırındaki BALES numarası + MTS/PIECE değeri bir fiziksel kayıt oluşturur. TOTAL/SUB TOTAL satırları fiziksel kayıt değildir; kontrol içindir.
+
+**Sayfa ayrıntıları:**
+- 6X0102 başlık satırı 17: ITEM NO, LOT NO, COL NO, BALES, MTS. COL 1, COL 2, COL 3 vb. renk adı değil kod; isim uydurma. COL 3, LOT 1 altında 11 bale/708m ve LOT 2 altında 5 bale/358m olarak bölünür. BALES numarası renk/lot bloklarında tekrar başlayabildiğinden tek başına benzersiz değildir; kaynak sayfa/satır ile ürün+lot+COL+BALES saklanmalı.
+- 5X0654 başlık satırı 14: ITEM NO, LOT NO, COL NO, BALES, MTS. Detay renkleri WHITE, GOLD, BLACK, MINT, BROWN, BLUE, PINK; her BALES/MTS satırı ayrı top. Üst renk özetindeki renk/metraj eşleşmeleri detaydan hesaplanan renk toplamlarıyla uyuşmuyor; genel 12.211,4m toplamı uyuşuyor. Detaydan renk bazlı sonuç: BLACK 26/2.129,6m; BLUE 19/1.557m; BROWN 24/1.623,9m; GOLD 14/1.519m; MINT 21/1.671,1m; PINK 17/1.569m; WHITE 19/2.141,8m. Renkleri özet tablosuna göre otomatik düzeltme; detay değerini koru ve uyarı göster.
+- 5X0607 başlık satırı 17: ITEM NO, LOT NO, COL NO, BALES, PIECE. 51 ayrı koli, 2.601 adet. Örnek BALES 37 = 42 adet, BALES 38 = 50 adet; her biri ayrı koli kaydı. Renk/kodlar COL 2/3/4/8/11/16/18/20, NEW BROWN, NEW BORDEAUX aynen korunmalı.
+- 6J0013 başlık satırı 8: ITEM NO, LOT NO, COL NO, BALES, PIECE. 6 ayrı koli, her birinde 93 adet, IVORY; toplam 558 adet.
+
+**Zhenxu parser kabul kriterleri:** MTS varsa metre bazlı ayrı bale, PIECE varsa adet bazlı ayrı koli/bale oluştur. Ürün toplamını tek fiziksel kayıt yapma. Ürün/lot/renk/BALES ve kaynak sayfa/satır korunsun. Miktarlar ve satış/çıkış birimleri doğru olsun. 5X0654 özet-renk tutarsızlığı kullanıcıya bildirilsin. KGS olmadığı için kg üretme. Kullanıcı onayı olmadan IndexedDB'ye kayıt yazma.
+
+**Doğrulama:** Kaynak dosya bağımsız incelendi ve sayımlar/toplamlar hesaplandı. Stok-Pro parser, IndexedDB, stok ekranı ve satış akışı henüz bu dosyaya göre test edilmedi.
