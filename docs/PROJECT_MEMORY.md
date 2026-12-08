@@ -148,3 +148,58 @@ Kullanıcı stok belgeleri/dosyaları yükleyecek. Uygulama belgeyi okuyup ürü
 - Kullanıcı onayı olmadan PR merge, canlı deploy, veri silme/taşıma, ücretli servis/API etkinleştirme yapma.
 - Mevcut kullanıcı dosyalarını incelemeden genel şablon varsayımlarıyla import modeli belirleme.
 - Kullanıcının tekrar tekrar verdiği iş kurallarını kaybetme; bu dosyayı her aşamada güncelle.
+
+
+## 9. 2026-12-08 — Excel dosyasından top bazında akıllı mal kabul
+
+### Kullanıcının kesin istediği kullanıcı deneyimi
+Excel dosyası yüklendiğinde sistem:
+- Dosyanın tamamını ve ilgili sayfalarını okuyacak; fiziksel stok birimlerini tek tek çıkaracak.
+- Her kumaş topunu ayrı kayıt olarak gösterecek. Aynı ürün kodu/renk altında gruplanabilir; farklı metrajlı toplar tek toplam satırına ezilmeyecek.
+- Mevcut ürün kataloğundaki kod ve isimlerle karşılaştıracak.
+- Tam kod eşleşmesi varsa mevcut ürüne ekleme önerecek.
+- Kod farklı ama isim benzerliği varsa otomatik eşleştirmeyecek; “Sistemdeki X ürününe benziyor. Bununla eşleştireyim mi?” diye soracak.
+- Yeni ürün görünüyorsa kullanıcı yeni ürün adı verebilecek veya belge adını düzeltebilecek.
+- Eksik/belirsiz alanları tahmin etmeyecek; kullanıcıya soracak.
+- Tüm dosya için top bazında önizleme ve toplam kontrolü sunacak.
+- Kullanıcı her top/satır için mevcut ürüne bağlama, yeni ürün oluşturma, düzeltme veya atlama yapabilecek.
+- Son ve açık “Stok girişini onayla” eylemi olmadan hiçbir ürün veya stok hareketi kaydedilmeyecek.
+- Dosya/sayfa/satır ve import kimliği saklanarak çift kayıt engellenecek; işlem iptal/geri alınabilir olacak.
+
+### İki örnek dosyanın önceki inceleme notları
+Aşağıdaki rakamlar önceki dosya incelemesinde çıkarılmıştır; uygulama kabul testinde aynı kaynak dosyalarla yeniden doğrulanmalıdır.
+
+**Pasa dosyası (pasa kopya.xls)**
+- Sayfalar: DETAIL PACKING LIST, PACKING LIST.
+- Detay sütunları: BALE#, ITEM, COLOR #, PIECE LENGTH(M), TOTAL.
+- 306 fiziksel bale/top satırı; toplam 88.295,2 metre.
+- Bir bale satırında birden fazla parça metrajı olabilir. Uzunluklar o bale için toplanmalı; mümkünse tekil parça uzunlukları da korunmalı.
+- PACKING LIST özet sayfası stok olarak ikinci kez içe aktarılmamalı; yalnızca kontrol/uzlaştırma için kullanılmalı.
+- Önceki ürün toplamları: K-25041 36.384,8m; K-25041-1 14.971,2m; K-25109 11.634,3m; K-25072 10.456,4m; K-25084 9.594,3m; K-25083 5.186,2m; K-41602-1 49m; K-41602 19m.
+
+**Zhenxu dosyası (zhenxu yolda kopya.xls)**
+- Sayfalar: 装箱单, 6X0102, 5X0654, 5X0607, 6J0013.
+- 6X0102: 158 bale, 11.535,1m, 2.778,1kg.
+- 5X0654: 140 bale, 12.211,4m, 2.729kg.
+- 5X0607: 51 bale, 2.601 adet/parça, 1.794,69kg.
+- 6J0013: 6 bale, 558 adet/parça, 167,4kg.
+- Detay sayfalarında ITEM NO, LOT NO, COL NO, BALES, MTS, KGS gibi alanlar bulunur.
+- 装箱单 genel packing list sayfası yalnızca kontrol/uzlaştırma içindir; detay sayfalarıyla birlikte ikinci kez stok girişi oluşturulmamalıdır.
+- Kritik fark: dosyada 6X0102 vardır; 6J0102 değildir. Benzer karakter nedeniyle otomatik eşleştirme yasaktır.
+- Metre ve adet/parça birimleri asla birbirine çevrilmemelidir.
+
+### Gemini geliştirme görevinin kabul kriterleri
+1. Önce mevcut uygulama ve veri modelini incele; çalışan akışları bozmadan dar kapsamlı geliştir.
+2. XLS ve XLSX kabul et; dosya adına değil sayfa adları, sütun başlıkları ve yapıya göre formatı tanı.
+3. Pasa ve Zhenxu formatlarını ayrı parser profilleri olarak destekle; özet sayfalarını yalnızca doğrulamada kullan.
+4. Her fiziksel top/bale ayrı alt stok kaydı olsun; farklı metrajlı toplar birleştirilmesin.
+5. Tam kod eşleşmesi ve isim benzerliği ayrı gösterilsin. Benzerlik yalnızca öneridir, otomatik bağlama değildir.
+6. Yeni ürün adını kullanıcı belirleyebilsin; mevcut ürün adı sessizce değiştirilmesin.
+7. COL NO gibi kodların gerçek renk karşılığı dosyada açık değilse renk adı uydurulmasın; kullanıcıdan eşleme istenebilsin.
+8. Her top için kaynak dosya/sayfa/satır, bale/lot, kod, renk, metraj/adet, kg ve uyarılar gösterilsin.
+9. Sayfa ve ürün toplamları özetlerle karşılaştırılsın; tutarsızlık açıkça gösterilsin.
+10. Yinelenen dosya/satır kontrolü ve import geri alma/iptal desteği olsun.
+11. İlk aşama yerel ve deterministik olsun; ücretli AI API, bulut veya abonelik eklenmesin.
+12. Gerçek dosyalarla beklenen/çıkan top sayısı, metre/adet, kg ve eşleşme sonuçları test edilsin. Test edilmemiş özellik tamamlandı diye raporlanmasın.
+
+**Durum:** Gereksinim netleştirildi ve Gemini'ye uygulanacak görev tanımlandı. Kod değişikliği, Preview doğrulaması ve canlı yayın henüz yapılmış sayılmaz.
