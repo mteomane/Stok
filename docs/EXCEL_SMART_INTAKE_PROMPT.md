@@ -178,3 +178,46 @@ Testler başarısızsa nedenini ve örnek satırı göster. Sadece build başar�
 Bu görevde canlı yayına deploy yapma, PR merge etme, mevcut stok verilerini değiştirme veya silme. Önce Preview'da tamamla ve bana göster. Ben onay vermeden canlıya taşıma.
 
 İlk hedef: Kullanıcının iki örnek Excel dosyasını yükleyebilmesi, her topu tek tek görebilmesi, mevcut/yeni ürün eşleştirmelerini yönetebilmesi ve onaydan önce hiçbir stok kaydı yazılmadığını güvenle görebilmesidir.
+
+
+---
+
+# BAĞLAYICI DÜZELTME — GERÇEK EXCEL DOSYALARININ YENİDEN İNCELENEN YAPISI (2026-12-08)
+
+Bu bölüm, yukarıdaki Pasa ve Zhenxu açıklamalarındaki çelişen kuralların yerine geçer. Özellikle eski Pasa “aynı BALE# satırındaki metrajları topla” kuralı GEÇERSİZDİR.
+
+## 1. Pasa — her metraj hücresi ayrı top
+Gerçek `pasa kopya-GEMINI.xls` dosyasında `DETAIL PACKING LIST` sayfasında 306 BALE# satırı vardır. D, E ve bazen F sütunlarındaki her dolu sayısal hücre ayrı fiziksel toptur. Aynı satırdaki metrajları toplama. Gerçek sonuç **752 ayrı top / 88.295,2m**. Örnek: BALE# 1#, K-25109, WHITE satırındaki 145,4m ve 120,8m iki ayrı top olmalıdır; 266,2m tek top olmamalıdır. BALE# yalnızca kaynak ambalaj referansıdır. Kaynak satır ve D/E/F sütunu korunmalıdır. `PACKING LIST` yalnızca kontrol sayfasıdır.
+
+## 2. Zhenxu — metre ve adet bazlı fiziksel kolileri ayır
+Gerçek `zhenxu yolda kopya-GEMINI.xls` dosyasında dört sayfa vardır: `6X0102`, `5X0654`, `5X0607`, `6J0013`. Bu yüklemede `装箱单` sayfası ve KGS alanı/değeri yoktur.
+
+| Sayfa / ürün kodu | Ayrı fiziksel kayıt | Birim | Toplam |
+|---|---:|---|---:|
+| 6X0102 | 158 | Metre | 11.535,1m |
+| 5X0654 | 140 | Metre | 12.211,4m |
+| 5X0607 | 51 | Adet | 2.601 adet |
+| 6J0013 | 6 | Adet | 558 adet |
+| **Genel** | **355** | **Ayrı birimlerde** | **23.746,5m + 3.159 adet** |
+
+- 6X0102 ve 5X0654 sayfalarında her BALES/MTS satırı bir fiziksel metre bazlı bale/top kaydıdır.
+- 5X0607 ve 6J0013 sayfalarında her BALES/PIECE satırı bir fiziksel koli/bale kaydıdır. PIECE, o kolinin içindeki adet miktarıdır. Her koli ayrı satır olarak saklanmalı; ürün toplamı tek koli yapılmamalıdır.
+- Örnek: 5X0607'de BALES 37 = 42 adet ve BALES 38 = 50 adet; bunlar iki ayrı kolidir. 6J0013'te BALES 1–6'nın her birinde 93 adet vardır; altı ayrı koli kaydı olmalıdır.
+- MTS ve PIECE birimleri kesinlikle karıştırılmamalı, birbirine çevrilmemeli ve tek toplamda birleştirilmemelidir. Satış/çıkışta da ürünün birimi korunmalıdır.
+- 6X0102'de COL 1, COL 2, COL 3 vb. değerler renk kodudur; gerçek renk adı uydurma. COL 3, LOT 1'de 11 bale/708m ve LOT 2'de 5 bale/358m olarak bölünür.
+- BALES numarası bazı renk/lot bloklarında tekrar başlayabilir; tek başına benzersiz anahtar olamaz. Ürün + lot + COL + BALES + kaynak sayfa/satır ile kimliklendir.
+- 5X0654 detay renkleri WHITE, GOLD, BLACK, MINT, BROWN, BLUE, PINK. Her renk bloğundaki her BALES/MTS satırı ayrı top.
+- 5X0654 üst renk özetindeki renk/metraj eşleşmeleri detaydan hesaplanan renk toplamlarıyla uyuşmuyor; genel 12.211,4m toplamı uyuşuyor. Detay renk toplamları: BLACK 26 bale/2.129,6m; BLUE 19/1.557m; BROWN 24/1.623,9m; GOLD 14/1.519m; MINT 21/1.671,1m; PINK 17/1.569m; WHITE 19/2.141,8m. Detay renklerini aynen koru, üst özete göre otomatik düzeltme yapma; önizlemede uzlaştırma uyarısı göster.
+- 5X0607 renk/kod değerlerini COL 2/3/4/8/11/16/18/20, NEW BROWN, NEW BORDEAUX olarak aynen sakla.
+- 6J0013 rengi IVORY'dir; 6 ayrı koli, her birinde 93 adet.
+- Bu dosyada KGS yok. Kg alanı uydurma veya başka eski dosyadan doldurma.
+- TOTAL/SUB TOTAL satırları fiziksel kayıt değildir; yalnızca kontrol toplamı için kullanılır.
+
+## 3. Ortak uygulama davranışı
+- Ürün ana kartı altında fiziksel top/koli kayıtları ayrı ayrı listelenmeli. Gruplama fiziksel kayıtları birleştirmemeli.
+- Metre bazlı topun metresi ve adet bazlı kolinin adedi kendi kaydında tutulmalı.
+- Ürün toplamı alt fiziksel kayıtların kendi birimlerindeki toplamıdır.
+- Önizlemede her fiziksel kayıt ayrı satır; metre, adet ve varsa kg toplamları ayrı gösterilmeli.
+- Stok/Ürünler ekranında her top/koli görülebilmeli. Satış ekranı da bu kayıtları doğru birimle kullanabilmeli ve satışta doğru fiziksel kayıttan miktar düşmeli.
+- Herhangi bir satır, ürün kodu, renk veya birim belirsizse otomatik varsayım yapma; kullanıcıya sor.
+- Bu gerçek dosyalarla 752 Pasa topu ve Zhenxu 355 bale/koli kaydı doğrulanmadan özellik tamamlandı deme. Önizleme ve testler bitene kadar hiçbir stok verisi yazma.
